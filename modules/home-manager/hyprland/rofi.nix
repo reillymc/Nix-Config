@@ -8,6 +8,22 @@ let
   themeLib = import ../../../lib/theme.nix { inherit lib; };
   theme = config.myhome.display.theme;
 
+  lockAndSuspend = pkgs.writeShellScriptBin "lockAndSuspend" ''
+    if ! pidof hyprlock >/dev/null 2>&1; then
+      hyprlock --grace 0 --no-fade-in &
+    fi
+
+    for _ in {1..100}; do
+      if [ "$(hyprctl locked 2>/dev/null)" = true ]; then
+        exec systemctl suspend
+      fi
+      sleep 0.1
+    done
+
+    notify-send -u critical "Suspend blocked" "Could not verify the session is locked"
+    exit 1
+  '';
+
   globalProperties = ''
     * {
         background:     ${themeLib.withAlpha theme.color.background0 theme.opacity.overlay};
@@ -52,7 +68,7 @@ let
     chosen=$(echo -e "$options" | rofi -dmenu -theme ~/.config/rofi/powermenu.rasi -theme-str "window { height: ''${targetHeight}px; width: ''${targetWidth}px; }")
     case "$chosen" in
       "󰤄")
-        systemctl suspend
+        ${lockAndSuspend}/bin/lockAndSuspend
         ;;
       "󰗽")
         hyprctl dispatch 'hl.dsp.exit()'
@@ -360,5 +376,6 @@ in
   home.packages = [
     launcher
     powerMenu
+    lockAndSuspend
   ];
 }

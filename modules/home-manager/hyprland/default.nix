@@ -711,7 +711,7 @@ in
         hl.bind(mod .. " + SHIFT + F", hl.dsp.window.fullscreen())
         hl.bind(mod .. " + F", hl.dsp.window.fullscreen_state({ internal = 1, client = 1, action = "toggle" }))
         hl.bind(mod .. " + ALT + F", hl.dsp.window.fullscreen_state({ internal = -1, client = 2 }))
-        hl.bind(mod .. " + ESCAPE", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
+        hl.bind(mod .. " + ESCAPE", hl.dsp.exec_cmd("pidof hyprlock || hyprlock --grace 5"))
         hl.bind(mod .. " + CTRL + ESCAPE", hl.dsp.exec_cmd("powerMenu"))
 
         -- Tap SUPER to open the launcher; holding it past 250ms cancels the pending open
@@ -786,6 +786,9 @@ in
         hl.bind(mod .. " + equal", function()
           hl.config({ cursor = { zoom_factor = hl.get_config("cursor:zoom_factor") + 0.08 } })
         end)
+        hl.bind(mod .. " + 0", function()
+          hl.config({ cursor = { zoom_factor = 1.0 } })
+        end)
       '';
     };
 
@@ -795,8 +798,8 @@ in
       enable = true;
       settings = {
         general = {
-          lock_cmd = "pidof hyprlock || hyprlock --grace 5"; # avoid starting multiple hyprlock instances.
-          before_sleep_cmd = "loginctl lock-session"; # lock before suspend.
+          lock_cmd = "pidof hyprlock || hyprlock --grace 0 --no-fade-in";
+          before_sleep_cmd = "loginctl lock-session";
           after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'"; # to avoid having to press a key twice to turn on the display.
         };
         listener = [
@@ -824,7 +827,6 @@ in
           general = {
             hide_cursor = true;
             ignore_empty_input = true;
-            grace = 5;
           };
           animations = {
             enabled = true;
@@ -851,7 +853,7 @@ in
               dots_size = "0.3"; # Scale of input-field height, 0.2 - 0.8
               dots_spacing = "0.8"; # Scale of dots' absolute size, 0.0 - 1.0
               dots_center = "true";
-              outer_color = "transparent";
+              outer_color = "rgba(0, 0, 0, 0)";
               inner_color = themeLib.asRGBA theme.color.white theme.opacity.elementLight;
               font_color = themeLib.asRGBA theme.color.white theme.opacity.elementHeavy;
               fade_on_empty = "true";

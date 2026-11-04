@@ -17,6 +17,8 @@
       withUWSM = true;
     };
 
+    security.pam.services.hyprlock = { };
+
     services = {
       displayManager.defaultSession = "hyprland-uwsm";
       gnome.core-apps.enable = true;

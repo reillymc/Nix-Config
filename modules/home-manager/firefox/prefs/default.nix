@@ -49,7 +49,6 @@ let
           "forward-button"
           "stop-reload-button"
           "customizableui-special-spring1"
-          "vertical-spacer"
           "urlbar-container"
           "customizableui-special-spring2"
           "personal-bookmarks"
@@ -58,6 +57,7 @@ let
           "ublock0_raymondhill_net-browser-action"
           "offline-qr-code_rugk_github_io-browser-action"
           "unified-extensions-button"
+          "vertical-spacer"
         ];
 
         "toolbar-menubar" = [ "menubar-items" ];

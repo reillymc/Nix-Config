@@ -12,6 +12,11 @@ in
       directory = ".config/mozilla/firefox/default";
       backup.enable = false;
     }
+    # Cache can accumulate to multiple gigabytes. Persisting means less ram usage.
+    {
+      directory = ".cache/mozilla";
+      backup.enable = false;
+    }
   ];
 
   programs.firefox = {

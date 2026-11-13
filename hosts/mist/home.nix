@@ -529,6 +529,9 @@ in
       agent = {
         plan = {
           color = "primary";
+          permission.edit = {
+            "/tmp/*" = "allow";
+          };
         };
         build = {
           color = "secondary";
@@ -536,6 +539,9 @@ in
       };
       model = "opencode-go/deepseek-v4.1-flash";
       provider."opencode-go".options.apiKey = "{file:api-key}";
+      permission.external_directory = {
+        "/tmp/*" = "allow";
+      };
     };
   };
 

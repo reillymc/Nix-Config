@@ -320,6 +320,8 @@ in
             "https://json-schema.org/" = true;
             "https://biomejs.dev/" = true;
             "https://unpkg.com/" = true;
+            "https://opencode.ai/" = true;
+            "https://models.dev/" = true;
           };
           "chat.viewSessions.orientation" = "stacked";
           "chat.disableAIFeatures" = false;

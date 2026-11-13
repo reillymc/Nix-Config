@@ -49,7 +49,12 @@ let
             size = 73728; # 72 GiB
           }
         ];
-        limits.memoryMax = "18G";
+        limits = {
+          memoryMax = "18G";
+          ioWeight = 25;
+          cpuWeight = 30;
+          nice = 10;
+        };
       };
     };
     ly.enable = true;
@@ -133,6 +138,20 @@ in
   nix.settings = {
     max-jobs = 2;
     cores = 2;
+  };
+
+  boot.kernel.sysctl = {
+    "vm.dirty_background_bytes" = 134217728;
+    "vm.dirty_bytes" = 536870912;
+    "vm.swappiness" = 100;
+    "vm.page-cluster" = 0;
+  };
+
+  zramSwap = {
+    enable = true;
+    memoryPercent = 33;
+    priority = 100;
+    algorithm = "zstd";
   };
 
   networking.nameservers = [

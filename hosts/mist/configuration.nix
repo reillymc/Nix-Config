@@ -102,10 +102,11 @@
   boot.kernel.sysctl."fs.inotify.max_user_instances" = 1024;
 
   # zram swap as an OOM safety net for build spikes.
-  # swappiness 10 keeps swap as pure overflow.
+  # swappiness 100 favours compressing cold anon pages over evicting page cache.
   zramSwap.enable = true;
   zramSwap.memoryPercent = 50; # Adjust based on how much RAM to allocate for compressed swap
-  boot.kernel.sysctl."vm.swappiness" = 10;
+  boot.kernel.sysctl."vm.swappiness" = 100;
+  boot.kernel.sysctl."vm.page-cluster" = 0;
 
   mynixos.docker.enable = true;
 

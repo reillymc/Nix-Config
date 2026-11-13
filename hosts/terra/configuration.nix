@@ -69,6 +69,7 @@ let
       checks = [
         "nix-gc"
         "fwupd-refresh"
+        "fstrim"
         {
           slug = "disk";
           command = metrics.disk { };

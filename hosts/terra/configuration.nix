@@ -294,6 +294,9 @@ in
     libnotify
     sshfs
     comma
+    hunspellDicts.en_GB-large
+    hunspellDicts.en_US-large
+    hunspellDicts.en_AU-large
     nil
   ];
 

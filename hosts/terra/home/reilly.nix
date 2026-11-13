@@ -26,6 +26,7 @@
     prismlauncher
     gocryptfs
     imagemagick
+    gpu-screen-recorder
   ];
 
   age = {

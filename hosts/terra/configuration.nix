@@ -132,6 +132,7 @@ in
 
   boot.initrd.luks.devices."luks-42d04de4-1b56-431b-b6e8-21277e8b3e94".device =
     "/dev/disk/by-uuid/42d04de4-1b56-431b-b6e8-21277e8b3e94";
+  boot.initrd.luks.devices."luks-17f2f07a-3098-4667-9654-a27da215a484".allowDiscards = true;
 
   networking.networkmanager.enable = true;
 
@@ -152,6 +153,29 @@ in
     memoryPercent = 33;
     priority = 100;
     algorithm = "zstd";
+  };
+
+  systemd.services.iocost-enable = {
+    description = "Enable iocost proportional IO control on NVMe devices";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-udev-trigger.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      if [ ! -w /sys/fs/cgroup/io.cost.qos ]; then
+        echo "iocost: io.cost.qos unavailable, skipping" >&2
+        exit 0
+      fi
+
+      for dev in /sys/block/nvme*n*; do
+        [ -f "$dev/dev" ] || continue
+        read -r majmin < "$dev/dev"
+        echo "$majmin enable=1" > /sys/fs/cgroup/io.cost.qos
+        echo "iocost: enabled $majmin"
+      done
+    '';
   };
 
   networking.nameservers = [

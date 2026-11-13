@@ -694,8 +694,22 @@ in
 
         -- Example special workspace (scratchpad)
         hl.bind(mod .. " + S", hl.dsp.workspace.toggle_special("magic"))
-        hl.bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic", follow = false }))
-        hl.bind(mod .. " + ALT + SHIFT + S", hl.dsp.window.move({ workspace = 1, follow = false }))
+
+        local function toggle_special_window(follow)
+          local win = hl.get_active_window()
+          if not win then return end
+
+          local target = "special:magic"
+          if win.workspace and win.workspace.special then
+            target = hl.get_active_workspace()
+            if not target then return end
+          end
+
+          hl.dispatch(hl.dsp.window.move({ workspace = target, window = win, follow = follow }))
+        end
+
+        hl.bind(mod .. " + SHIFT + S", function() toggle_special_window(true) end)
+        hl.bind(mod .. " + ALT + SHIFT + S", function() toggle_special_window(false) end)
 
         -- Scroll through existing workspaces with mainMod + scroll
         hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

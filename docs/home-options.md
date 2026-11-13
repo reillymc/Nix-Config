@@ -66,12 +66,12 @@ submodule
 
 
 
-Time of day when ‘day’ (max brightness) window starts (HH:MM)\.
+Time of day (HH:MM) when ‘day’ (max brightness) window starts\.
 
 
 
 *Type:*
-string
+string matching the pattern (\[01]\[0-9]|2\[0-3]):\[0-5]\[0-9]
 
 *Declared by:*
  - [modules/home-manager/display/brightness\.nix](../modules/home-manager/display/brightness.nix)
@@ -82,36 +82,12 @@ string
 
 
 
-Time of day when ‘night’ (min brightness) window starts (HH:MM)\.
+Time of day (HH:MM) when ‘night’ (min brightness) window starts\.
 
 
 
 *Type:*
-string
-
-*Declared by:*
- - [modules/home-manager/display/brightness\.nix](../modules/home-manager/display/brightness.nix)
-
-
-
-## myhome\.display\.brightness\.step
-
-
-
-Brightness increment applied per adjustment\.
-
-
-
-*Type:*
-signed integer
-
-
-
-*Default:*
-
-```nix
-20
-```
+string matching the pattern (\[01]\[0-9]|2\[0-3]):\[0-5]\[0-9]
 
 *Declared by:*
  - [modules/home-manager/display/brightness\.nix](../modules/home-manager/display/brightness.nix)
@@ -152,6 +128,7 @@ list of (submodule)
       position = "0x0";
       scale = 1.0;
       bitdepth = 10;
+      control = "ddcutil";
     }
   ]
 ''
@@ -190,21 +167,36 @@ null
 
 
 
-Optional brightness control method for this monitor\.
+Brightness control method for this monitor\.
 Use “brightnessctl” for internal laptop panels and “ddcutil” for external DDC/CI monitors\.
-If null, internal panels are auto-detected and will use brightnessctl\.
 
 
 
 *Type:*
-null or one of “ddcutil”, “brightnessctl”
+one of “ddcutil”, “brightnessctl”
+
+*Declared by:*
+ - [modules/home-manager/display/monitors\.nix](../modules/home-manager/display/monitors.nix)
+
+
+
+## myhome\.display\.monitors\.\*\.exponent
+
+
+
+Exponent of the logical-to-physical brightness curve for this monitor\. 1\.0 is linear; higher values compress the low end\.
+
+
+
+*Type:*
+floating point number
 
 
 
 *Default:*
 
 ```nix
-null
+3.0
 ```
 
 *Declared by:*
@@ -357,6 +349,30 @@ floating point number
 
 ```nix
 1.0
+```
+
+*Declared by:*
+ - [modules/home-manager/display/monitors\.nix](../modules/home-manager/display/monitors.nix)
+
+
+
+## myhome\.display\.monitors\.\*\.step
+
+
+
+Logical brightness increment applied per adjustment for this monitor\.
+
+
+
+*Type:*
+signed integer
+
+
+
+*Default:*
+
+```nix
+20
 ```
 
 *Declared by:*

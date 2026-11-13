@@ -750,11 +750,6 @@ in
         hl.bind("SHIFT + XF86MonBrightnessDown", hl.dsp.exec_cmd("displayBrightness min"))
         hl.bind("SHIFT + XF86MonBrightnessUp", hl.dsp.exec_cmd("displayBrightness max"))
 
-        hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e s 10%-"), { repeating = true })
-        hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e s +10%"), { repeating = true })
-        hl.bind("SHIFT + XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e s 1%"), { repeating = true })
-        hl.bind("SHIFT + XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e s +100%"), { repeating = true })
-
         -- Note: using QMK keyboard mic key is bound to F20 (XF86AudioMicMute) on layer 2 and F21 (XF86TouchpadOn) on layer 3
         hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("toggleMicrophone"))
         hl.bind("SHIFT + XF86AudioMute", hl.dsp.exec_cmd("cycleAudioOutput"))

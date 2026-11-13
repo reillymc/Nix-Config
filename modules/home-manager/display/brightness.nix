@@ -5,12 +5,24 @@
   ...
 }:
 let
-  controls = lib.unique (map (m: m.control) config.myhome.display.monitors);
+  monitors = config.myhome.display.monitors;
+
+  controls = lib.unique (map (m: m.control) monitors);
 
   controlPackages = {
-    inherit (pkgs) brightnessctl;
-    inherit (pkgs) ddcutil;
+    inherit (pkgs) brightnessctl ddcutil;
   };
+
+  monitorRows = map (
+    m:
+    lib.concatStringsSep "\t" [
+      m.output
+      m.model
+      m.control
+      (toString m.exponent)
+      (toString m.step)
+    ]
+  ) monitors;
 
   displayBrightness = pkgs.writeShellApplication {
     name = "displayBrightness";
@@ -18,34 +30,25 @@ let
     runtimeInputs = [
       pkgs.coreutils
       pkgs.gawk
+      pkgs.jq
+      pkgs.hyprland
     ]
     ++ map (c: controlPackages.${c}) controls;
 
     text = ''
       set -euo pipefail
 
-      MAX_TIME_STRING="${config.myhome.display.brightness.maxTime}"
-      MIN_TIME_STRING="${config.myhome.display.brightness.minTime}"
-
-      BRIGHTNESS_EXPONENT=3
-      STEP=${toString config.myhome.display.brightness.step}
+      MAX_TIME_STRING=${lib.escapeShellArg config.myhome.display.brightness.maxTime}
+      MIN_TIME_STRING=${lib.escapeShellArg config.myhome.display.brightness.minTime}
 
       COOLDOWN_SECONDS=10
-      STATE_FILE="/run/user/$(id -u)/displayBrightness.state"
+      STATE_FILE="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/displayBrightness.state"
 
       # ----------------------------
       # Monitor data from Nix
       # ----------------------------
-      MONITOR_OUTPUTS=(
-      ${builtins.concatStringsSep "\n" (map (m: ''"${m.output}"'') config.myhome.display.monitors)}
-      )
-
-      MONITOR_MODELS=(
-      ${builtins.concatStringsSep "\n" (map (m: ''"${m.model}"'') config.myhome.display.monitors)}
-      )
-
-      MONITOR_CONTROLS=(
-      ${builtins.concatStringsSep "\n" (map (m: ''"${m.control}"'') config.myhome.display.monitors)}
+      MONITORS=(
+      ${lib.concatMapStringsSep "\n" (row: lib.escapeShellArg row) monitorRows}
       )
 
       # ----------------------------
@@ -63,29 +66,22 @@ let
       # ----------------------------
       # Time helpers
       # ----------------------------
+      to_minutes() {
+        local h=''${1%%:*}
+        local m=''${1#*:}
+
+        echo $((10#$h * 60 + 10#$m))
+      }
+
+      MAX_START=$(to_minutes "$MAX_TIME_STRING")
+      MIN_START=$(to_minutes "$MIN_TIME_STRING")
+
       time_now_minutes() {
-        local h m
-        h=$(date +%H)
-        m=$(date +%M)
-        echo $((10#$h * 60 + 10#$m))
+        local now
+
+        printf -v now '%(%H:%M)T' -1
+        to_minutes "$now"
       }
-
-      parse_time_to_minutes() {
-        local t="$1"
-        local parsed h m
-
-        if parsed=$(date -d "$t" "+%H %M" 2>/dev/null); then
-          read -r h m <<< "$parsed"
-        else
-          h=0
-          m=0
-        fi
-
-        echo $((10#$h * 60 + 10#$m))
-      }
-
-      MAX_START=$(parse_time_to_minutes "$MAX_TIME_STRING")
-      MIN_START=$(parse_time_to_minutes "$MIN_TIME_STRING")
 
       is_daytime() {
         local now="$1"
@@ -143,8 +139,37 @@ let
         printf "%s %s\n" "$(date +%s)" "$mode" > "$STATE_FILE" 2>/dev/null || true
       }
 
+      # ----------------------------
+      # Focused monitor
+      # ----------------------------
+      get_focused_output() {
+        hyprctl monitors -j 2>/dev/null \
+          | jq -r '.[] | select(.focused) | .name' 2>/dev/null \
+          | head -n1
+      }
+
+      monitor_index_for_output() {
+        local wanted="$1"
+        local output i
+
+        for ((i = 0; i < ''${#MONITORS[@]}; i++)); do
+          IFS=$'\t' read -r output _ <<< "''${MONITORS[$i]}"
+
+          if [[ "$output" == "$wanted" ]]; then
+            echo "$i"
+            return 0
+          fi
+        done
+
+        return 1
+      }
+
+      # ----------------------------
+      # Curves
+      # ----------------------------
       logical_to_physical() {
         local logical="$1"
+        local exponent="$2"
         local physical
 
         (( logical <= 0 )) && {
@@ -159,7 +184,7 @@ let
 
         physical=$(awk \
           -v v="$logical" \
-          -v e="$BRIGHTNESS_EXPONENT" \
+          -v e="$exponent" \
           'BEGIN {
             printf "%.0f\n", ((v / 100) ^ e) * 100
           }'
@@ -175,6 +200,7 @@ let
 
       physical_to_logical() {
         local physical="$1"
+        local exponent="$2"
 
         (( physical <= 0 )) && {
           echo 0
@@ -188,7 +214,7 @@ let
 
         awk \
           -v v="$physical" \
-          -v e="$BRIGHTNESS_EXPONENT" \
+          -v e="$exponent" \
           'BEGIN {
             printf "%.0f\n", (v / 100) ^ (1 / e) * 100
           }'
@@ -198,62 +224,52 @@ let
       # Brightness backends
       # ----------------------------
       get_brightness() {
-        local _output="$1"
-        local model="$2"
-        local control="$3"
+        local model="$1"
+        local control="$2"
+        local exponent="$3"
+        local current max line physical
 
         case "$control" in
           brightnessctl)
-            local current max physical
-
             current=$(brightnessctl get 2>/dev/null) || return 1
             max=$(brightnessctl max 2>/dev/null) || return 1
 
             [[ "$max" -gt 0 ]] || return 1
 
             physical=$((current * 100 / max))
-
-            physical_to_logical "$physical"
             ;;
 
           ddcutil)
-            local line physical
-
             line=$(ddcutil --skip-ddc-checks --sleep-multiplier 0.5 getvcp 10 --model "$model" 2>/dev/null) || return 1
 
             [[ "$line" =~ current\ value[[:space:]]*=[[:space:]]*([0-9]+) ]] || return 1
 
             physical="''${BASH_REMATCH[1]}"
-
-            physical_to_logical "$physical"
             ;;
 
           *)
             return 1
             ;;
         esac
+
+        physical_to_logical "$physical" "$exponent"
       }
 
       set_brightness() {
-        local _output="$1"
-        local model="$2"
-        local control="$3"
+        local model="$1"
+        local control="$2"
+        local exponent="$3"
         local value="$4"
+        local physical
+
+        physical=$(logical_to_physical "$value" "$exponent")
 
         case "$control" in
           brightnessctl)
-            local physical
-
-            physical=$(logical_to_physical "$value")
-
             brightnessctl set "$physical%"
             ;;
 
           ddcutil)
-            local physical
-
-            physical=$(logical_to_physical "$value")
-
             ddcutil --skip-ddc-checks --sleep-multiplier 0.5 setvcp 10 "$physical" \
               --model "$model" \
               >/dev/null 2>&1
@@ -266,132 +282,210 @@ let
       }
 
       # ----------------------------
-      # Core logic
+      # Per-monitor helpers
       # ----------------------------
-      get_reference_brightness() {
-        local i brightness
-
-        for ((i = 0; i < ''${#MONITOR_OUTPUTS[@]}; i++)); do
-
-          if brightness=$(
-            get_brightness \
-              "''${MONITOR_OUTPUTS[$i]}" \
-              "''${MONITOR_MODELS[$i]}" \
-              "''${MONITOR_CONTROLS[$i]}"
-          ); then
-            echo "$brightness"
-            return 0
-          fi
-
-        done
-
-        return 1
-      }
-
-      compute_target() {
-        local current="$1"
+      apply_to_monitor() {
+        local i="$1"
         local action="$2"
+        local output model control exponent step current target
+
+        IFS=$'\t' read -r output model control exponent step <<< "''${MONITORS[$i]}"
 
         case "$action" in
           min)
-            echo 0
+            set_brightness "$model" "$control" "$exponent" 0
+            return
             ;;
 
           max)
-            echo 100
+            set_brightness "$model" "$control" "$exponent" 100
+            return
             ;;
 
-          increase)
-            current=$((current + STEP))
-            (( current > 100 )) && current=100
-            echo "$current"
-            ;;
+          toggle)
+            if ! current=$(get_brightness "$model" "$control" "$exponent"); then
+              log "Skipping unavailable monitor: $output"
+              return 1
+            fi
 
-          decrease)
-            current=$((current - STEP))
-            (( current < 0 )) && current=0
-            echo "$current"
-            ;;
+            if (( current > 0 )); then
+              target=0
+            else
+              target=100
+            fi
 
-          *)
-            die "Unknown action: $action"
+            set_brightness "$model" "$control" "$exponent" "$target"
+            return
             ;;
         esac
+
+        if ! current=$(get_brightness "$model" "$control" "$exponent"); then
+          log "Skipping unavailable monitor: $output"
+          return 1
+        fi
+
+        case "$action" in
+          increase)
+            target=$((current + step))
+            ;;
+          decrease)
+            target=$((current - step))
+            ;;
+          *)
+            return 1
+            ;;
+        esac
+
+        (( target > 100 )) && target=100
+        (( target < 0 )) && target=0
+
+        [[ "$target" != "$current" ]] || return 0
+
+        set_brightness "$model" "$control" "$exponent" "$target"
       }
 
-      apply_brightness() {
-        local target="$1"
+      apply_to_all() {
+        local action="$1"
         local successes=0
         local i
 
-        for ((i = 0; i < ''${#MONITOR_OUTPUTS[@]}; i++)); do
-
-          if set_brightness \
-            "''${MONITOR_OUTPUTS[$i]}" \
-            "''${MONITOR_MODELS[$i]}" \
-            "''${MONITOR_CONTROLS[$i]}" \
-            "$target"
-          then
-            ((successes++))
-          else
-            log "Skipping unavailable monitor: ''${MONITOR_OUTPUTS[$i]}"
+        for ((i = 0; i < ''${#MONITORS[@]}; i++)); do
+          if apply_to_monitor "$i" "$action"; then
+            successes=$((successes + 1))
           fi
-
         done
 
-        ((successes > 0))
+        (( successes > 0 ))
       }
 
-      ACTION="''${1:-}"
+      report_brightness() {
+        local i="$1"
+        local model control exponent value
 
-      [[ -n "$ACTION" ]] || die "Usage: displayBrightness {auto|min|max|increase|decrease}"
+        IFS=$'\t' read -r _ model control exponent _ <<< "''${MONITORS[$i]}"
+
+        if ! value=$(get_brightness "$model" "$control" "$exponent"); then
+          if (( JSON )); then
+            # Waybar expects JSON; report an empty label instead of failing.
+            echo '{"text":""}'
+            return 0
+          fi
+
+          return 1
+        fi
+
+        if (( JSON )); then
+          printf '{"percentage":%s}\n' "$value"
+        else
+          echo "$value"
+        fi
+      }
+
+      run_for_index() {
+        local i="$1"
+        local output
+
+        if [[ "$ACTION" == "get" ]]; then
+          report_brightness "$i"
+          exit $?
+        fi
+
+        IFS=$'\t' read -r output _ <<< "''${MONITORS[$i]}"
+
+        apply_to_monitor "$i" "$ACTION" || die "Failed to update $output"
+      }
+
+      # ----------------------------
+      # Entry point
+      # ----------------------------
+      OUTPUT=""
+      JSON=0
+      ACTION=""
+
+      while (( $# > 0 )); do
+        case "$1" in
+          --output | -o)
+            [[ $# -ge 2 ]] || die "Missing value for $1"
+            OUTPUT="$2"
+            shift 2
+            ;;
+
+          --output=*)
+            OUTPUT="''${1#*=}"
+            shift
+            ;;
+
+          --json)
+            JSON=1
+            shift
+            ;;
+
+          -*)
+            die "Unknown option: $1"
+            ;;
+
+          *)
+            [[ -z "$ACTION" ]] || die "Unexpected argument: $1"
+            ACTION="$1"
+            shift
+            ;;
+        esac
+      done
+
+      [[ -n "$ACTION" ]] || die "Usage: displayBrightness [--output NAME] [--json] {auto|min|max|increase|decrease|toggle|get}"
+
+      case "$ACTION" in
+        auto | min | max | increase | decrease | toggle | get) ;;
+        *) die "Unknown action: $ACTION" ;;
+      esac
 
       if [[ "$ACTION" == "auto" ]]; then
         ACTION=$(resolve_auto_action)
         cooldown_check "$ACTION" || exit 0
-      fi
 
-      if ! current=$(get_reference_brightness); then
-        die "No responsive monitor brightness controls found"
-      fi
+        if ! apply_to_all "$ACTION"; then
+          die "Failed to update any monitor"
+        fi
 
-      [[ "$current" =~ ^[0-9]+$ ]] || die "Invalid brightness value: $current"
-
-      target=$(compute_target "$current" "$ACTION")
-
-      [[ "$target" != "$current" ]] || exit 0
-
-      if ! apply_brightness "$target"; then
-        die "Failed to update any monitor"
-      fi
-
-      if [[ "$ACTION" == "min" || "$ACTION" == "max" ]]; then
         save_state "$ACTION"
+        exit 0
+      fi
+
+      if [[ -n "$OUTPUT" ]]; then
+        index=$(monitor_index_for_output "$OUTPUT") || die "Unknown monitor output: $OUTPUT"
+        run_for_index "$index"
+      else
+        focused=$(get_focused_output || true)
+        index=""
+
+        if [[ -n "$focused" ]]; then
+          index=$(monitor_index_for_output "$focused" || true)
+        fi
+
+        if [[ -n "$index" ]]; then
+          run_for_index "$index"
+        elif [[ "$ACTION" == "get" ]]; then
+          die "No focused monitor found"
+        else
+          log "Could not determine focused monitor; applying to all monitors"
+          apply_to_all "$ACTION" || die "Failed to update any monitor"
+        fi
       fi
     '';
   };
-
-  schedule = config.myhome.display.brightness;
-  isScheduled = schedule.maxTime != null && schedule.minTime != null;
 in
 {
   options.myhome.display.brightness = lib.mkOption {
     type = lib.types.submodule {
       options = {
         maxTime = lib.mkOption {
-          type = lib.types.str;
-          description = "Time of day when 'day' (max brightness) window starts (HH:MM).";
+          type = lib.types.strMatching "([01][0-9]|2[0-3]):[0-5][0-9]";
+          description = "Time of day (HH:MM) when 'day' (max brightness) window starts.";
         };
 
         minTime = lib.mkOption {
-          type = lib.types.str;
-          description = "Time of day when 'night' (min brightness) window starts (HH:MM).";
-        };
-
-        step = lib.mkOption {
-          type = lib.types.int;
-          default = 20;
-          description = "Brightness increment applied per adjustment.";
+          type = lib.types.strMatching "([01][0-9]|2[0-3]):[0-5][0-9]";
+          description = "Time of day (HH:MM) when 'night' (min brightness) window starts.";
         };
       };
     };
@@ -415,8 +509,7 @@ in
       };
     };
 
-    systemd.user.timers.displayBrightnessMax = lib.mkIf isScheduled {
-
+    systemd.user.timers.displayBrightness = {
       Unit.Description = "timer for displayBrightness service";
       Timer = {
         Unit = "displayBrightness.service";

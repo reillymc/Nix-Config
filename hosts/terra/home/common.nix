@@ -42,6 +42,8 @@
         bitdepth = 10;
         isUltrawide = true;
         control = "ddcutil";
+        exponent = 1.2;
+        step = 34;
       }
     ];
     brightness = {

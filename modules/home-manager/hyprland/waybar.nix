@@ -36,9 +36,7 @@ in
       modules-right = [
         "privacy"
         "tray"
-      ]
-      ++ (if monitor.control == "ddcutil" then [ "custom/brightness" ] else [ "backlight" ])
-      ++ [
+        "custom/brightness"
         "pulseaudio"
         "bluetooth"
         "battery"
@@ -160,15 +158,6 @@ in
         spacing = 12;
         icon-size = 12;
       };
-      "backlight" = {
-        "device" = "intel_backlight";
-        "format" = "{icon} {percent}%";
-        "format-icons" = [
-          ""
-          ""
-        ];
-        "reverse-scrolling" = true;
-      };
       "custom/brightness" = {
         "format" = "{icon} {percentage}%";
         "format-icons" = [
@@ -176,17 +165,10 @@ in
           ""
         ];
         "return-type" = "json";
-        "exec" =
-          "${pkgs.ddcutil}/bin/ddcutil --model \"${monitor.model}\" --skip-ddc-checks --sleep-multiplier 0.5 --terse getvcp 10 | ${pkgs.gawk}/bin/gawk '{print \"{\\\"percentage\\\":\" $4 \"}\"}'";
-        "on-scroll-up" =
-          "${pkgs.ddcutil}/bin/ddcutil --model \"${monitor.model}\" --skip-ddc-checks --sleep-multiplier 0.5 setvcp 10 + 25";
-        "on-scroll-down" =
-          "${pkgs.ddcutil}/bin/ddcutil --model \"${monitor.model}\" --skip-ddc-checks --sleep-multiplier 0.5 setvcp 10 - 25";
-        "on-click-right" =
-          let
-            ddcCmd = "${pkgs.ddcutil}/bin/ddcutil --model \"${monitor.model}\" --skip-ddc-checks --sleep-multiplier 0.5";
-          in
-          "current=$(${ddcCmd} --terse getvcp 10 | ${pkgs.gawk}/bin/gawk '{print $4}'); if [ \"$current\" -gt 0 ]; then ${ddcCmd} setvcp 10 0; else ${ddcCmd} setvcp 10 100; fi";
+        "exec" = "displayBrightness --output ${monitor.output} --json get";
+        "on-scroll-up" = "displayBrightness --output ${monitor.output} increase";
+        "on-scroll-down" = "displayBrightness --output ${monitor.output} decrease";
+        "on-click-right" = "displayBrightness --output ${monitor.output} toggle";
         "interval" = 10;
         "reverse-scrolling" = true;
 

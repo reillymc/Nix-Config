@@ -55,18 +55,26 @@
                 };
 
                 control = lib.mkOption {
-                  type = lib.types.nullOr (
-                    lib.types.enum [
-                      "ddcutil"
-                      "brightnessctl"
-                    ]
-                  );
-                  default = null;
+                  type = lib.types.enum [
+                    "ddcutil"
+                    "brightnessctl"
+                  ];
                   description = ''
-                    Optional brightness control method for this monitor.
+                    Brightness control method for this monitor.
                     Use "brightnessctl" for internal laptop panels and "ddcutil" for external DDC/CI monitors.
-                    If null, internal panels are auto-detected and will use brightnessctl.
                   '';
+                };
+
+                exponent = lib.mkOption {
+                  type = lib.types.float;
+                  default = 3.0;
+                  description = "Exponent of the logical-to-physical brightness curve for this monitor. 1.0 is linear; higher values compress the low end.";
+                };
+
+                step = lib.mkOption {
+                  type = lib.types.int;
+                  default = 20;
+                  description = "Logical brightness increment applied per adjustment for this monitor.";
                 };
               };
             }
@@ -83,6 +91,7 @@
                 position = "0x0";
                 scale = 1.0;
                 bitdepth = 10;
+                control = "ddcutil";
               }
             ]
           '';

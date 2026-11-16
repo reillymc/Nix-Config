@@ -475,13 +475,6 @@ in
             dim_around = true;
           }
           {
-            name = "stay-focused-modal";
-            match = {
-              modal = true;
-            };
-            stay_focused = true;
-          }
-          {
             name = "pip-opacity";
             match = {
               initial_title = "Picture-in-Picture";
@@ -591,6 +584,14 @@ in
 
         local mod = "SUPER"
 
+        local function bindSuper(keys, dispatcher, flags)
+          local opts = { dont_inhibit = true }
+          for key, value in pairs(flags or {}) do
+            opts[key] = value
+          end
+          return hl.bind(mod .. " + " .. keys, dispatcher, opts)
+        end
+
         -- Programs to be launched on start-up (will not be relaunched on Hyprland reload)
         hl.on("hyprland.start", function()
           hl.exec_cmd("uwsm app -- kdeconnectd")
@@ -639,32 +640,32 @@ in
           hl.exec_cmd("pkill -x rofi")
         end)
 
-        hl.bind(mod .. " + W", hl.dsp.window.close())
-        hl.bind(mod .. " + Q", hl.dsp.exec_cmd("kitty"))
-        hl.bind(mod .. " + E", hl.dsp.exec_cmd("uwsm app -- nautilus"))
-        hl.bind(mod .. " + T", hl.dsp.exec_cmd("uwsm app -- ghostty")) -- TODO: use terminal variable
-        hl.bind(mod .. " + ALT + T", hl.dsp.exec_cmd("${ghosttyMist}/bin/ghostty-mist")) -- TODO: use terminal variable
+        bindSuper("W", hl.dsp.window.close())
+        bindSuper("Q", hl.dsp.exec_cmd("kitty"))
+        bindSuper("E", hl.dsp.exec_cmd("uwsm app -- nautilus"))
+        bindSuper("T", hl.dsp.exec_cmd("uwsm app -- ghostty")) -- TODO: use terminal variable
+        bindSuper("ALT + T", hl.dsp.exec_cmd("${ghosttyMist}/bin/ghostty-mist")) -- TODO: use terminal variable
 
         -- Move active window with mainMod + SHIFT + arrow keys
-        hl.bind(mod .. " + SHIFT + left", hl.dsp.window.move({ direction = "left" }))
-        hl.bind(mod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
-        hl.bind(mod .. " + SHIFT + up", hl.dsp.window.move({ direction = "up" }))
-        hl.bind(mod .. " + SHIFT + down", hl.dsp.window.move({ direction = "down" }))
+        bindSuper("SHIFT + left", hl.dsp.window.move({ direction = "left" }))
+        bindSuper("SHIFT + right", hl.dsp.window.move({ direction = "right" }))
+        bindSuper("SHIFT + up", hl.dsp.window.move({ direction = "up" }))
+        bindSuper("SHIFT + down", hl.dsp.window.move({ direction = "down" }))
 
-        hl.bind(mod .. " + ALT + SHIFT + left", hl.dsp.window.swap({ direction = "left" }))
-        hl.bind(mod .. " + ALT + SHIFT + right", hl.dsp.window.swap({ direction = "right" }))
-        hl.bind(mod .. " + ALT + SHIFT + up", hl.dsp.window.swap({ direction = "up" }))
-        hl.bind(mod .. " + ALT + SHIFT + down", hl.dsp.window.swap({ direction = "down" }))
+        bindSuper("ALT + SHIFT + left", hl.dsp.window.swap({ direction = "left" }))
+        bindSuper("ALT + SHIFT + right", hl.dsp.window.swap({ direction = "right" }))
+        bindSuper("ALT + SHIFT + up", hl.dsp.window.swap({ direction = "up" }))
+        bindSuper("ALT + SHIFT + down", hl.dsp.window.swap({ direction = "down" }))
 
         -- Binds $mod + [shift +] {1..9} to [move to] workspace {1..9}
         for i = 0, 8 do
-          hl.bind(mod .. " + code:1" .. i, hl.dsp.focus({ workspace = i + 1 }))
-          hl.bind(mod .. " + SHIFT + code:1" .. i, hl.dsp.window.move({ workspace = i + 1 }))
-          hl.bind(mod .. " + SHIFT + ALT + code:1" .. i, hl.dsp.window.move({ workspace = i + 1, follow = false }))
+          bindSuper("code:1" .. i, hl.dsp.focus({ workspace = i + 1 }))
+          bindSuper("SHIFT + code:1" .. i, hl.dsp.window.move({ workspace = i + 1 }))
+          bindSuper("SHIFT + ALT + code:1" .. i, hl.dsp.window.move({ workspace = i + 1, follow = false }))
         end
 
-        hl.bind(mod .. " + G", hl.dsp.window.float({ action = "toggle" }))
-        hl.bind(mod .. " + V", function()
+        bindSuper("G", hl.dsp.window.float({ action = "toggle" }))
+        bindSuper("V", function()
           local clipboardWindows = hl.get_windows({ class = "com.my.clipboard" })
           if #clipboardWindows > 0 then
             for _, w in ipairs(clipboardWindows) do
@@ -674,26 +675,26 @@ in
             hl.exec_cmd("${clipboardManager}/bin/clipboardManager")
           end
         end)
-        hl.bind(mod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle
+        bindSuper("J", hl.dsp.layout("togglesplit")) -- dwindle
 
         -- Move focus with mainMod + arrow keys
-        hl.bind(mod .. " + left", hl.dsp.focus({ direction = "left" }))
-        hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
-        hl.bind(mod .. " + up", hl.dsp.focus({ direction = "up" }))
-        hl.bind(mod .. " + down", hl.dsp.focus({ direction = "down" }))
+        bindSuper("left", hl.dsp.focus({ direction = "left" }))
+        bindSuper("right", hl.dsp.focus({ direction = "right" }))
+        bindSuper("up", hl.dsp.focus({ direction = "up" }))
+        bindSuper("down", hl.dsp.focus({ direction = "down" }))
 
-        hl.bind(mod .. " + CTRL + SHIFT + 1", hl.dsp.workspace.move({ monitor = 0 }))
-        hl.bind(mod .. " + CTRL + SHIFT + 2", hl.dsp.workspace.move({ monitor = 1 }))
-        hl.bind(mod .. " + CTRL + SHIFT + 3", hl.dsp.workspace.move({ monitor = 2 }))
+        bindSuper("CTRL + SHIFT + 1", hl.dsp.workspace.move({ monitor = 0 }))
+        bindSuper("CTRL + SHIFT + 2", hl.dsp.workspace.move({ monitor = 1 }))
+        bindSuper("CTRL + SHIFT + 3", hl.dsp.workspace.move({ monitor = 2 }))
 
         -- Resize active window
-        hl.bind(mod .. " + ALT + right", hl.dsp.window.resize({ x = 160, y = 0, relative = true }), { locked = true, repeating = true })
-        hl.bind(mod .. " + ALT + left", hl.dsp.window.resize({ x = -160, y = 0, relative = true }), { locked = true, repeating = true })
-        hl.bind(mod .. " + ALT + up", hl.dsp.window.resize({ x = 0, y = -90, relative = true }), { locked = true, repeating = true })
-        hl.bind(mod .. " + ALT + down", hl.dsp.window.resize({ x = 0, y = 90, relative = true }), { locked = true, repeating = true })
+        bindSuper("ALT + right", hl.dsp.window.resize({ x = 160, y = 0, relative = true }), { locked = true, repeating = true })
+        bindSuper("ALT + left", hl.dsp.window.resize({ x = -160, y = 0, relative = true }), { locked = true, repeating = true })
+        bindSuper("ALT + up", hl.dsp.window.resize({ x = 0, y = -90, relative = true }), { locked = true, repeating = true })
+        bindSuper("ALT + down", hl.dsp.window.resize({ x = 0, y = 90, relative = true }), { locked = true, repeating = true })
 
         -- Example special workspace (scratchpad)
-        hl.bind(mod .. " + S", hl.dsp.workspace.toggle_special("magic"))
+        bindSuper("S", hl.dsp.workspace.toggle_special("magic"))
 
         local function toggle_special_window(follow)
           local win = hl.get_active_window()
@@ -708,36 +709,36 @@ in
           hl.dispatch(hl.dsp.window.move({ workspace = target, window = win, follow = follow }))
         end
 
-        hl.bind(mod .. " + SHIFT + S", function() toggle_special_window(true) end)
-        hl.bind(mod .. " + ALT + SHIFT + S", function() toggle_special_window(false) end)
+        bindSuper("SHIFT + S", function() toggle_special_window(true) end)
+        bindSuper("ALT + SHIFT + S", function() toggle_special_window(false) end)
 
         -- Scroll through existing workspaces with mainMod + scroll
-        hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-        hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+        bindSuper("mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+        bindSuper("mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 
         -- Move/resize windows with mainMod + LMB/RMB and dragging
-        hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
-        hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
-        hl.bind(mod .. " + ALT + mouse:272", hl.dsp.window.resize(), { mouse = true })
+        bindSuper("mouse:272", hl.dsp.window.drag(), { mouse = true })
+        bindSuper("mouse:273", hl.dsp.window.resize(), { mouse = true })
+        bindSuper("ALT + mouse:272", hl.dsp.window.resize(), { mouse = true })
 
         -- Custom binds
-        hl.bind(mod .. " + C", hl.dsp.exec_cmd("${search}/bin/search"))
-        hl.bind(mod .. " + SHIFT + F", hl.dsp.window.fullscreen())
-        hl.bind(mod .. " + F", hl.dsp.window.fullscreen_state({ internal = 1, client = 1, action = "toggle" }))
-        hl.bind(mod .. " + ALT + F", hl.dsp.window.fullscreen_state({ internal = -1, client = 2 }))
-        hl.bind(mod .. " + ESCAPE", hl.dsp.exec_cmd("pidof hyprlock || hyprlock --grace 5"))
-        hl.bind(mod .. " + CTRL + ESCAPE", hl.dsp.exec_cmd("powerMenu"))
+        bindSuper("C", hl.dsp.exec_cmd("${search}/bin/search"))
+        bindSuper("SHIFT + F", hl.dsp.window.fullscreen())
+        bindSuper("F", hl.dsp.window.fullscreen_state({ internal = 1, client = 1, action = "toggle" }))
+        bindSuper("ALT + F", hl.dsp.window.fullscreen_state({ internal = -1, client = 2 }))
+        bindSuper("ESCAPE", hl.dsp.exec_cmd("pidof hyprlock || hyprlock --grace 5"))
+        bindSuper("CTRL + ESCAPE", hl.dsp.exec_cmd("powerMenu"))
 
         -- Tap SUPER to open the launcher; holding it past 250ms cancels the pending open
         local superTimer = nil
 
-        hl.bind(mod .. " + SUPER_L", function()
+        bindSuper("SUPER_L", function()
           superTimer = hl.timer(function()
             superTimer = nil
           end, { timeout = 250, type = "oneshot" })
         end, { ignore_mods = true })
 
-        hl.bind(mod .. " + SUPER_L", function()
+        bindSuper("SUPER_L", function()
           if superTimer then
             superTimer:set_enabled(false)
             superTimer = nil
@@ -768,34 +769,34 @@ in
         hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("toggleMicrophone"))
         hl.bind("SHIFT + XF86AudioMute", hl.dsp.exec_cmd("cycleAudioOutput"))
 
-        hl.bind(mod .. " + mouse:274", hl.dsp.window.close())
+        bindSuper("mouse:274", hl.dsp.window.close())
 
-        hl.bind(mod .. " + N", hl.dsp.exec_cmd("swaync-client -t"))
+        bindSuper("N", hl.dsp.exec_cmd("swaync-client -t"))
 
         hl.bind("Print", hl.dsp.exec_cmd('hyprshot --mode region --output-folder "Pictures/Screenshots"'))
         hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot --mode region --clipboard-only"))
-        hl.bind(mod .. " + Print", hl.dsp.exec_cmd('hyprshot --mode output --output-folder "Pictures/Screenshots"'))
+        bindSuper("Print", hl.dsp.exec_cmd('hyprshot --mode output --output-folder "Pictures/Screenshots"'))
         hl.bind("CTRL + Print", hl.dsp.exec_cmd('hyprshot --mode window --output-folder "Pictures/Screenshots"'))
         hl.bind("CTRL + SHIFT + Print", hl.dsp.exec_cmd("hyprshot --mode window --clipboard-only"))
-        hl.bind(mod .. " + SHIFT + Print", hl.dsp.exec_cmd("hyprshot --mode output --clipboard-only"))
+        bindSuper("SHIFT + Print", hl.dsp.exec_cmd("hyprshot --mode output --clipboard-only"))
 
-        hl.bind(mod .. " + K", hl.dsp.exec_cmd("hyprctl kill"))
+        bindSuper("K", hl.dsp.exec_cmd("hyprctl kill"))
 
 
-        hl.bind(mod .. " + P", hl.dsp.exec_cmd("hyprpicker -a"))
-        hl.bind(mod .. " + L", function()
+        bindSuper("P", hl.dsp.exec_cmd("hyprpicker -a"))
+        bindSuper("L", function()
           local layout = hl.get_config("general:layout")
           hl.config({ general = { layout = layout == "master" and "dwindle" or "master" } })
         end)
-        hl.bind(mod .. " + SHIFT + L", hl.dsp.layout("swapwithmaster master"))
+        bindSuper("SHIFT + L", hl.dsp.layout("swapwithmaster master"))
 
-        hl.bind(mod .. " + minus", function()
+        bindSuper("minus", function()
           hl.config({ cursor = { zoom_factor = hl.get_config("cursor:zoom_factor") - 0.08 } })
         end)
-        hl.bind(mod .. " + equal", function()
+        bindSuper("equal", function()
           hl.config({ cursor = { zoom_factor = hl.get_config("cursor:zoom_factor") + 0.08 } })
         end)
-        hl.bind(mod .. " + 0", function()
+        bindSuper("0", function()
           hl.config({ cursor = { zoom_factor = 1.0 } })
         end)
       '';

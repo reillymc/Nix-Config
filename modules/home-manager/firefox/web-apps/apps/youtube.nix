@@ -91,6 +91,7 @@
     "browser.theme.toolbar-theme" = 2;
     "extensions.activeThemeID" = "firefox-compact-dark@mozilla.org";
     "browser.startup.page" = 3;
+    "extensions.allowPrivateBrowsingByDefault" = true;
     "browser.uiCustomization.state" = {
       placements = {
         "widget-overflow-fixed-list" = [ ];

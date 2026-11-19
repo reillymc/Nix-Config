@@ -182,7 +182,6 @@
     files = [
       {
         file = ".bash_history";
-        backup.enable = false;
       }
     ];
   };

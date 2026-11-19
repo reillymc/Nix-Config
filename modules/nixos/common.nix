@@ -1,10 +1,16 @@
 {
   hostname,
   inputs,
+  lib,
   ...
 }:
 {
   networking.hostName = hostname;
+
+  age.identityPaths = lib.mkAfter [
+    "/persist/etc/ssh/ssh_host_ed25519_key"
+    "/persist/etc/ssh/ssh_host_rsa_key"
+  ];
 
   hardware.enableRedistributableFirmware = true;
   systemd.network.wait-online.enable = false;

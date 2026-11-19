@@ -728,7 +728,7 @@ true
 
 
 
-Configuration for automatically switching system theme\. Both ` lightTime ` and ` darkTime ` must be set for the theme specialisation and timers to be created; leave unset on hosts without a desktop theme\.
+Configuration for automatically switching the system theme based on the sun’s position\. Set ` enable = true ` and configure ` location.latitude `/` location.longitude `; leave disabled on hosts without a desktop theme\.
 
 
 
@@ -748,23 +748,23 @@ submodule
 
 
 
-## mynixos\.theme\.schedule\.darkTime
+## mynixos\.theme\.schedule\.enable
 
 
 
-Time of day to switch to dark theme (HH:MM)\.
+Enable the solar theme schedule\. Requires both ` location.latitude ` and ` location.longitude `\.
 
 
 
 *Type:*
-null or string
+boolean
 
 
 
 *Default:*
 
 ```nix
-null
+false
 ```
 
 *Declared by:*
@@ -772,23 +772,23 @@ null
 
 
 
-## mynixos\.theme\.schedule\.lightTime
+## mynixos\.theme\.schedule\.twilight
 
 
 
-Time of day to switch to light theme (HH:MM)\.
+Twilight type used to determine the light/dark boundary\.
 
 
 
 *Type:*
-null or string
+one of “daylight”, “civil”, “nautical”, “astronomical”
 
 
 
 *Default:*
 
 ```nix
-null
+"civil"
 ```
 
 *Declared by:*

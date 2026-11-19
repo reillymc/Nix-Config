@@ -58,10 +58,7 @@ let
       };
     };
     ly.enable = true;
-    theme.schedule = {
-      lightTime = "07:00";
-      darkTime = "19:00";
-    };
+    theme.schedule.enable = true;
     healthchecks = {
       enable = true;
       baseUrl = "https://healthchecks.homelab.reillymc.com/ping";
@@ -117,6 +114,11 @@ in
     ../../modules/nixos/microvm/vms.nix
     ./secrets.nix
   ];
+
+  location = {
+    latitude = 56;
+    longitude = -3;
+  };
 
   # Bootloader.
   boot.loader.systemd-boot.enable = true;

@@ -7,7 +7,11 @@
 }:
 let
   schedule = config.mynixos.theme.schedule;
-  isScheduled = schedule.lightTime != null && schedule.darkTime != null;
+  isScheduled = schedule.active;
+
+  coord =
+    value: positive: negative:
+    "${toString (if value < 0 then -value else value)}${if value >= 0 then positive else negative}";
 
   determineTheme = ''
     determine_theme() {
@@ -21,24 +25,16 @@ let
       ${
         if isScheduled then
           ''
-            local current
-            current=$(date +%H%M)
-            current=$((10#$current))
+            local status=0
+            sunwait poll "${schedule.twilight}" "${coord config.location.latitude "N" "S"}" "${
+              coord config.location.longitude "E" "W"
+            }" >/dev/null || status=$?
 
-            local start="${schedule.lightTime}"
-            local end="${schedule.darkTime}"
-
-            start="''${start/:/}"
-            end="''${end/:/}"
-
-            start=$((10#$start))
-            end=$((10#$end))
-
-            if (( current >= start && current < end )); then
-              echo light
-            else
-              echo dark
-            fi
+            case "$status" in
+              2) echo light ;;
+              3) echo dark ;;
+              *) echo "sunwait poll failed (exit $status)" >&2; return 1 ;;
+            esac
           ''
         else
           ''
@@ -87,7 +83,8 @@ let
       pkgs.coreutils
       pkgs.glibc.bin
       pkgs.nixos-rebuild
-    ];
+    ]
+    ++ lib.optionals isScheduled [ pkgs.sunwait ];
 
     text = ''
       set -euo pipefail
@@ -140,7 +137,8 @@ let
       pkgs.coreutils
       pkgs.nix
       pkgs.nvd
-    ];
+    ]
+    ++ lib.optionals isScheduled [ pkgs.sunwait ];
 
     text = ''
       set -euo pipefail
@@ -192,7 +190,8 @@ let
 
     runtimeInputs = [
       pkgs.coreutils
-    ];
+    ]
+    ++ lib.optionals isScheduled [ pkgs.sunwait ];
 
     text = ''
       set -euo pipefail
@@ -217,6 +216,10 @@ let
           exit 1
           ;;
       esac
+
+      if [[ "$(readlink -f /run/current-system)" == "$(readlink -f "$system")" ]]; then
+        exit 0
+      fi
 
       "$system/bin/switch-to-configuration" switch
     '';

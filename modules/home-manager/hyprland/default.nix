@@ -209,21 +209,27 @@ in
               ":"
             ];
           }
+          {
+            _args = [
+              "GDK_WAYLAND_DISABLE"
+              "ext_background_effect_manager_v1"
+            ];
+          }
         ];
 
         curve = [
           {
             _args = [
-              "easeOutQuint"
+              "smooth"
               {
                 type = "bezier";
                 points = [
                   [
-                    0.23
+                    0.33
                     1
                   ]
                   [
-                    0.32
+                    0.68
                     1
                   ]
                 ];
@@ -232,23 +238,19 @@ in
           }
           {
             _args = [
-              "bouncy"
+              "dynamic"
               {
-                type = "spring";
-                mass = 1;
-                stiffness = 27.5;
-                dampening = 9.5;
-              }
-            ];
-          }
-          {
-            _args = [
-              "snappy"
-              {
-                type = "spring";
-                mass = 1;
-                stiffness = 72;
-                dampening = 15.5;
+                type = "bezier";
+                points = [
+                  [
+                    0.76
+                    0
+                  ]
+                  [
+                    0.24
+                    1
+                  ]
+                ];
               }
             ];
           }
@@ -258,125 +260,60 @@ in
           {
             leaf = "global";
             enabled = true;
-            speed = 8.32;
-            bezier = "easeOutQuint";
-          }
-          {
-            leaf = "border";
-            enabled = true;
-            speed = 4.5;
-            bezier = "easeOutQuint";
-          }
-          {
-            leaf = "windows";
-            enabled = true;
-            speed = 1.6;
-            spring = "snappy";
+            speed = 2.6;
+            bezier = "smooth";
           }
           {
             leaf = "windowsIn";
             enabled = true;
-            speed = 1.37;
-            spring = "snappy";
-            style = "popin 87%";
+            speed = 2.4;
+            bezier = "smooth";
+            style = "popin 0%";
           }
           {
             leaf = "windowsOut";
             enabled = true;
-            speed = 0.5;
-            spring = "snappy";
-            style = "popin 87%";
+            speed = 2.0;
+            bezier = "smooth";
+            style = "popin 0%";
           }
           {
             leaf = "fadeIn";
-            enabled = true;
-            speed = 1.46;
-            bezier = "easeOutQuint";
+            enabled = false;
           }
           {
             leaf = "fadeOut";
             enabled = true;
-            speed = 1.22;
-            bezier = "easeOutQuint";
+            speed = 2.0;
+            bezier = "linear";
           }
           {
-            leaf = "fade";
+            leaf = "workspaces";
             enabled = true;
-            speed = 2.52;
-            bezier = "easeOutQuint";
+            speed = 3.0;
+            bezier = "dynamic";
+            style = "slide";
           }
           {
-            leaf = "layers";
+            leaf = "specialWorkspace";
             enabled = true;
-            speed = 3.18;
-            bezier = "easeOutQuint";
+            speed = 3.0;
+            bezier = "dynamic";
+            style = "slidefadevert";
           }
           {
             leaf = "layersIn";
             enabled = true;
-            speed = 3.32;
-            bezier = "easeOutQuint";
+            speed = 2.4;
+            bezier = "smooth";
             style = "fade";
           }
           {
             leaf = "layersOut";
             enabled = true;
-            speed = 2.0;
-            bezier = "easeOutQuint";
+            speed = 2.4;
+            bezier = "smooth";
             style = "fade";
-          }
-          {
-            leaf = "fadeLayersIn";
-            enabled = true;
-            speed = 3.0;
-            bezier = "easeOutQuint";
-          }
-          {
-            leaf = "fadeLayersOut";
-            enabled = true;
-            speed = 2.0;
-            bezier = "easeOutQuint";
-          }
-          {
-            leaf = "workspaces";
-            enabled = true;
-            speed = 1.2;
-            spring = "bouncy";
-            style = "slide";
-          }
-          {
-            leaf = "workspacesIn";
-            enabled = true;
-            speed = 1.0;
-            spring = "bouncy";
-            style = "slide";
-          }
-          {
-            leaf = "workspacesOut";
-            enabled = true;
-            speed = 1.2;
-            spring = "bouncy";
-            style = "slide";
-          }
-          {
-            leaf = "specialWorkspaceIn";
-            enabled = true;
-            speed = 1.5;
-            spring = "bouncy";
-            style = "slidefadevert";
-          }
-          {
-            leaf = "specialWorkspaceOut";
-            enabled = true;
-            speed = 1.5;
-            spring = "bouncy";
-            style = "slidefadevert";
-          }
-          {
-            leaf = "zoomFactor";
-            enabled = true;
-            speed = 5.82;
-            bezier = "easeOutQuint";
           }
         ];
 
@@ -487,6 +424,7 @@ in
               class = "org.gnome.NautilusPreviewer";
             };
             float = true;
+            center = true;
             size = [
               widthLarge
               heightLarge
@@ -920,6 +858,7 @@ in
     ];
 
     home.pointerCursor = {
+      enable = true;
       gtk.enable = true;
       hyprcursor.enable = true;
       package = pkgs.bibata-cursors;

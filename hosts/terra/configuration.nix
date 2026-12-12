@@ -116,8 +116,8 @@ in
   ];
 
   location = {
-    latitude = 56;
-    longitude = -3;
+    latitude = 56.0;
+    longitude = -3.0;
   };
 
   # Bootloader.
@@ -130,7 +130,6 @@ in
     "amd_pstate=guided"
     "amdgpu.gpu_recovery=1"
   ];
-  boot.initrd.systemd.enable = true;
   boot.loader.timeout = 1;
 
   boot.initrd.luks.devices."luks-42d04de4-1b56-431b-b6e8-21277e8b3e94".device =

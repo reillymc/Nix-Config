@@ -324,7 +324,7 @@ in
             "https://models.dev/" = true;
           };
           "chat.viewSessions.orientation" = "stacked";
-          "chat.disableAIFeatures" = false;
+          "chat.disableAIFeatures" = true;
           "github.copilot.enable" = {
             "*" = false;
           };

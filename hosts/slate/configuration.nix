@@ -86,8 +86,8 @@ in
   ];
 
   location = {
-    latitude = 56;
-    longitude = -3;
+    latitude = 56.0;
+    longitude = -3.0;
   };
 
   # Bootloader.

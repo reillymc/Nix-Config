@@ -27,8 +27,7 @@ in
         "more" = "?";
         "nextPage" = "right";
         "prevPage" = "left";
-        "preview" = " ";
-        "quit" = "q";
+        "preview" = "space";
         "remove" = "x";
         "selectDown" = "ctrl+down";
         "selectSingle" = "s";
@@ -40,7 +39,7 @@ in
       };
     };
     theme = {
-      "useCustomTheme" = true;
+      "useCustom" = true;
       "TitleFore" = theme.color.foreground0;
       "TitleInfo" = theme.color.foreground1;
       "NormalTitle" = theme.color.foreground1;

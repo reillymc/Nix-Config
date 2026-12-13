@@ -813,11 +813,35 @@ true
 
 
 
+## myhome\.state\.backup\.prune\.enable
+
+
+
+Whether the backup job runs ` restic forget --prune' with the baked retention policy after each backup. Disable to prune out-of-band (e.g. with a separate, delete-capable key) or not at all.  `settings\.pruneOpts’ is still appended when set\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+*Declared by:*
+ - [modules/home-manager/state/backup\.nix](../modules/home-manager/state/backup.nix)
+
+
+
 ## myhome\.state\.backup\.settings
 
 
 
-Options forwarded verbatim to ` services.restic.backups.daily' (e.g.  `repositoryFile’, ` passwordFile',  `environmentFile’, ` repository',  `passwordCommand’)\. Baked defaults set ` initialize = true',  `pruneOpts’, ` checkOpts', and  `timerConfig’\. Keys
+Options forwarded verbatim to ` services.restic.backups.daily' (e.g.  `repositoryFile’, ` passwordFile',  `environmentFile’, ` repository',  `passwordCommand’)\. Baked defaults set ` initialize = true',  `pruneOpts’, ` checkOpts', and  `timerConfig’; ` backup.prune.enable = false' drops the baked  `pruneOpts’\. Keys
 set here override the corresponding baked default; the list-valued
 ` pruneOpts' and  `exclude’ are appended to the baked lists rather
 than replacing them, so a caller can widen retention or exclusions
@@ -849,6 +873,8 @@ Directories to persist via impermanence and back up via
 \`myhome\.state\.backup’\.
 
 Paths are relative to ` home.homeDirectory'. Each entry is either a string path or an attribute set accepting  `directory’, ` persist', and  `backup’\.
+Set \`persist\.enable = false’ to back an entry up without
+persisting it\.
 
 
 
@@ -876,6 +902,8 @@ Files to persist via impermanence and back up via
 \`myhome\.state\.backup’\.
 
 Paths are relative to ` home.homeDirectory'. Each entry is either a string path or an attribute set accepting  `file’, ` persist', and  `backup’\.
+Set \`persist\.enable = false’ to back an entry up without
+persisting it\.
 
 
 

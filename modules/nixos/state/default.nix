@@ -26,8 +26,10 @@ in
     }
     // cfg.persist
     // {
-      directories = map (stateLib.toImpermanence "directory") cfg.directories;
-      files = map (stateLib.toImpermanence "file") cfg.files;
+      directories = map (stateLib.toImpermanence "directory") (
+        lib.filter stateLib.persistEnabled cfg.directories
+      );
+      files = map (stateLib.toImpermanence "file") (lib.filter stateLib.persistEnabled cfg.files);
     };
   };
 }

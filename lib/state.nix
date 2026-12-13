@@ -28,8 +28,14 @@ rec {
 
   # Turns an entry into an impermanence submodule: the path under its own key,
   # plus the forwarded `persist' options. `kind' is passed rather than inferred
-  # so the list the entry came from decides the path key.
-  toImpermanence = kind: e: if lib.isString e then e else e.persist // { ${kind} = e.${kind}; };
+  # so the list the entry came from decides the path key. `enable' is the
+  # state-layer opt-out, not an impermanence option, so it is not forwarded.
+  toImpermanence =
+    kind: e:
+    if lib.isString e then e else lib.removeAttrs (e.persist // { ${kind} = e.${kind}; }) [ "enable" ];
+
+  # Backup-only entries opt out of persistence with `persist.enable = false'.
+  persistEnabled = e: lib.isString e || (e.persist.enable or true);
 
   filterMarked = es: lib.filter (e: lib.isString e || e.backup.enable) es;
 
@@ -89,12 +95,24 @@ rec {
               };
 
               persist = lib.mkOption {
-                type = lib.types.attrsOf lib.types.anything;
+                type = lib.types.submodule {
+                  freeformType = lib.types.attrsOf lib.types.anything;
+
+                  options.enable = lib.mkOption {
+                    type = lib.types.bool;
+                    default = true;
+                    description = ''
+                      Whether to persist this entry via impermanence. Set to
+                      `false' to back the entry up without persisting it, e.g.
+                      for a path on a separate volume.
+                    '';
+                  };
+                };
                 default = { };
                 description = ''
                   Impermanence options for this entry (e.g. `mode', `user', `group',
                   `hideMount', `allowTrash'), forwarded verbatim. Every entry is
-                  persisted.
+                  persisted unless `enable = false'.
                 '';
               };
 
@@ -134,6 +152,8 @@ rec {
 
             Paths are ${entryNoun}. Each entry is either a string path or an
             attribute set accepting `directory', `persist', and `backup'.
+            Set `persist.enable = false' to back an entry up without
+            persisting it.
           '';
         };
 
@@ -146,6 +166,8 @@ rec {
 
             Paths are ${entryNoun}. Each entry is either a string path or an
             attribute set accepting `file', `persist', and `backup'.
+            Set `persist.enable = false' to back an entry up without
+            persisting it.
           '';
         };
       };
@@ -161,8 +183,8 @@ rec {
   # Resolves `state.directories'/`state.files' into records shared by the
   # backup and restore modules, so the two cannot drift. `resolve' maps an
   # entry to its live path (default: the path as written); `kind' is
-  # "directory" or "file" and `exclude' is `backup.exclude' (empty for string
-  # entries).
+  # "directory" or "file", `exclude' is `backup.exclude' (empty for string
+  # entries) and `persisted' is false for backup-only entries.
   mkStateEntries =
     {
       state,
@@ -173,6 +195,7 @@ rec {
         path = resolve e;
         inherit kind;
         exclude = if lib.isString e then [ ] else e.backup.exclude;
+        persisted = persistEnabled e;
       };
     in
     map (entry "directory") (filterMarked state.directories)
@@ -189,12 +212,16 @@ rec {
       user,
     }:
     let
+      # Backup-only entries (`persist.enable = false') live outside the
+      # persistence store and are restored separately.
+      persistedEntries = lib.filter (e: e.persisted) entries;
+
       includesFile = pkgs.writeText "state-restore-includes" (
-        lib.concatLines (lib.unique (map (e: e.path) entries))
+        lib.concatLines (lib.unique (map (e: e.path) persistedEntries))
       );
 
       entriesFile = pkgs.writeText "state-restore-entries" (
-        lib.concatMapStrings (e: "${e.path}\t${e.kind}\n") entries
+        lib.concatMapStrings (e: "${e.path}\t${e.kind}\n") persistedEntries
       );
 
       systemctlPrefix = if user then "systemctl --user" else "systemctl";
@@ -235,8 +262,11 @@ rec {
           cat >&2 <<'EOF'
         Usage: ${name} [options] [snapshot]
 
-        Restore every backed-up state entry to a snapshot. Files not in the
+        Restore every persisted state entry to a snapshot. Files not in the
         snapshot are kept unless --delete is given. No backup is taken first.
+        The restore tool only handles persisted state entries and refuses to
+        run when there are none. Entries with `persist.enable = false' are
+        backup-only and must be restored manually with restic-daily.
 
         Arguments:
           snapshot          snapshot ID to restore (default: latest for this host)
@@ -314,6 +344,15 @@ rec {
 
         if [[ "$persist" == / ]]; then
           echo "error: refusing to restore to /" >&2
+          exit 1
+        fi
+
+        # An empty include file means restic gets no include filter, which
+        # would restore the entire snapshot into the persistence root (and
+        # with --delete, remove unrelated files there). Refuse instead.
+        if [[ "$mode" != list && "$mode" != paths && ! -s "$includes_file" ]]; then
+          echo "error: no persisted state entries; refusing to restore an unfiltered snapshot." >&2
+          echo "       Backup-only entries (persist.enable = false) must be restored manually." >&2
           exit 1
         fi
 
@@ -518,7 +557,7 @@ rec {
         (removeAttrs baked listKeys)
         // (removeAttrs cfg.settings ([ "paths" ] ++ listKeys))
         // {
-          pruneOpts = baked.pruneOpts ++ (cfg.settings.pruneOpts or [ ]);
+          pruneOpts = (lib.optionals cfg.prune.enable baked.pruneOpts) ++ (cfg.settings.pruneOpts or [ ]);
           exclude = lib.unique (extraExcludes ++ entryExcludes entries ++ (cfg.settings.exclude or [ ]));
         };
     in
@@ -533,6 +572,17 @@ rec {
           '';
         };
 
+        prune.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Whether the backup job runs `restic forget --prune' with the baked
+            retention policy after each backup. Disable to prune out-of-band
+            (e.g. with a separate, delete-capable key) or not at all.
+            `settings.pruneOpts' is still appended when set.
+          '';
+        };
+
         settings = lib.mkOption {
           type = lib.types.attrs;
           default = { };
@@ -540,7 +590,8 @@ rec {
             Options forwarded verbatim to `services.restic.backups.daily' (e.g.
             `repositoryFile', `passwordFile', `environmentFile', `repository',
             `passwordCommand'). Baked defaults set `initialize = true',
-            `pruneOpts', `checkOpts', and `timerConfig'. Keys
+            `pruneOpts', `checkOpts', and `timerConfig'; `backup.prune.enable =
+            false' drops the baked `pruneOpts'. Keys
             set here override the corresponding baked default; the list-valued
             `pruneOpts' and `exclude' are appended to the baked lists rather
             than replacing them, so a caller can widen retention or exclusions

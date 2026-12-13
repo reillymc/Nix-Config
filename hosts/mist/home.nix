@@ -528,13 +528,9 @@ in
       default_agent = "plan";
       agent = {
         plan = {
-          color = "primary";
           permission.edit = {
             "/tmp/*" = "allow";
           };
-        };
-        build = {
-          color = "secondary";
         };
       };
       model = "opencode-go/deepseek-v4.1-flash";
@@ -542,6 +538,11 @@ in
       permission.external_directory = {
         "/tmp/*" = "allow";
       };
+    };
+
+    cli = {
+      animations = true;
+      session.scrollbar = true;
     };
   };
 

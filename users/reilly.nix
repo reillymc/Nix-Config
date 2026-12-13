@@ -64,9 +64,78 @@
 
   programs.zed-editor.enable = true;
 
+  programs.obsidian = {
+    enable = true;
+    vaults.main = {
+      target = "Documents/Obsidian Vault";
+      settings.app = {
+        alwaysUpdateLinks = true;
+        readableLineLength = true;
+        trashOption = "local";
+      };
+      settings.hotkeys = {
+        "editor:swap-line-down" = [
+          {
+            modifiers = [ "Alt" ];
+            key = "ArrowDown";
+          }
+        ];
+        "editor:swap-line-up" = [
+          {
+            modifiers = [ "Alt" ];
+            key = "ArrowUp";
+          }
+        ];
+        "editor:cycle-list-checklist" = [
+          {
+            modifiers = [
+              "Mod"
+              "Shift"
+            ];
+            key = "-";
+          }
+        ];
+        "editor:delete-paragraph" = [
+          {
+            modifiers = [
+              "Mod"
+              "Shift"
+            ];
+            key = "X";
+          }
+        ];
+        "editor:context-menu" = [
+          {
+            modifiers = [ "Mod" ];
+            key = ".";
+          }
+        ];
+        "switcher:open" = [
+          {
+            modifiers = [ "Mod" ];
+            key = "P";
+          }
+        ];
+        "command-palette:open" = [
+          {
+            modifiers = [
+              "Mod"
+              "Shift"
+            ];
+            key = "P";
+          }
+        ];
+      };
+      settings.extraFiles."daily-notes.json".text = builtins.toJSON {
+        format = "YYYY/\\QQ/\\W\\e\\e\\k WW";
+        folder = "Journal";
+        template = "Assets/Templates/Daily Note Template";
+      };
+    };
+  };
+
   home.packages = with pkgs; [
     newsflash
-    obsidian
     picard
     proton-vpn
     foliate

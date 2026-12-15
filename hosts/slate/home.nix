@@ -12,6 +12,12 @@
     ../../users/reilly.nix
   ];
 
+  programs.ssh.settings.terra = {
+    IdentityFile = "~/.ssh/terra";
+    User = "reilly";
+    HostName = "terra";
+  };
+
   myhome.display = {
     monitors = [
       {

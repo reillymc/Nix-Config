@@ -180,16 +180,6 @@ in
     '';
   };
 
-  networking.nameservers = [
-    "1.1.1.1"
-    "1.0.0.1"
-    "2606:4700:4700::1111"
-    "2606:4700:4700::1001"
-  ];
-  # Use the servers above for all public lookups; modem/ISP DNS is only
-  # consulted for the local search domains it advertises.
-  services.resolved.settings.Resolve.Domains = [ "~." ];
-
   hardware.bluetooth.enable = true;
   hardware.i2c.enable = true;
 
@@ -219,18 +209,6 @@ in
       "/var/lib/systemd/random-seed"
     ];
   };
-
-  security.polkit.enable = true;
-  security.polkit.extraConfig = ''
-    polkit.addRule(function(action, subject) {
-      if (
-        action.id == "org.freedesktop.login1.suspend" &&
-        subject.user == "reilly"
-      ) {
-        return polkit.Result.YES;
-      }
-    });
-  '';
 
   # Enable sound with pipewire.
   security.rtkit.enable = true;

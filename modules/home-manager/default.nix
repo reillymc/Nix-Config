@@ -18,6 +18,12 @@
     # Let Home Manager install and manage itself.
     programs.home-manager.enable = true;
 
+    xdg.userDirs = {
+      setSessionVariables = true;
+      enable = true;
+      createDirectories = true;
+    };
+
     myhome.state.directories = [
       {
         directory = ".local/state/nix";

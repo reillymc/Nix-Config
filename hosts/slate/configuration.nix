@@ -36,6 +36,7 @@ let
       checks = [
         "nix-gc"
         "fwupd-refresh"
+        "fstrim"
         {
           slug = "disk";
           command = metrics.disk { };
@@ -95,6 +96,8 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.configurationLimit = 8;
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  boot.initrd.luks.devices."cryptroot".allowDiscards = true;
+
   boot.initrd.availableKernelModules = [
     "xhci_pci"
     "nvme"
@@ -302,15 +305,17 @@ in
 
   networking.firewall = {
     enable = true;
+    # Allow ssh from the tailnet only
+    interfaces."tailscale0".allowedTCPPorts = [ 22 ];
     # Allow access to development ports over tailscale
     interfaces."tailscale0".allowedTCPPortRanges = [
       {
-        from = 8000;
-        to = 8002;
-      }
-      {
         from = 3000;
         to = 3002;
+      }
+      {
+        from = 8080;
+        to = 8082;
       }
     ];
     checkReversePath = false; # Currently required for proton vpn to work

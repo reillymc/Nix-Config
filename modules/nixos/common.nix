@@ -7,6 +7,16 @@
 {
   networking.hostName = hostname;
 
+  networking.nameservers = [
+    "1.1.1.1"
+    "1.0.0.1"
+    "2606:4700:4700::1111"
+    "2606:4700:4700::1001"
+  ];
+  # Use the servers above for all public lookups; modem/ISP DNS is only
+  # consulted for the local search domains it advertises.
+  services.resolved.settings.Resolve.Domains = [ "~." ];
+
   age.identityPaths = lib.mkAfter [
     "/persist/etc/ssh/ssh_host_ed25519_key"
     "/persist/etc/ssh/ssh_host_rsa_key"
@@ -46,6 +56,20 @@
 
   security.sudo.extraConfig = ''
     Defaults lecture = never
+  '';
+
+  security.polkit.enable = true;
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (
+        action.id == "org.freedesktop.login1.suspend" &&
+        subject.local &&
+        subject.active &&
+        subject.isInGroup("wheel")
+      ) {
+        return polkit.Result.YES;
+      }
+    });
   '';
 
   # Prevent heavy nix builds starving desktop/user resources,

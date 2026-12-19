@@ -113,6 +113,10 @@ in
   };
 
   # Hardening extras.
+  nix.settings.allowed-users = [
+    "root"
+    "@wheel"
+  ];
   security.auditd.enable = true;
   security.audit.rules = [
     "-w /etc/shadow -p wa -k identity"

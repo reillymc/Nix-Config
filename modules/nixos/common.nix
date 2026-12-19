@@ -62,10 +62,6 @@
     "nix-command"
     "flakes"
   ];
-  nix.settings.allowed-users = [
-    "root"
-    "@wheel"
-  ];
   nix.settings.auto-optimise-store = true;
   nix.gc = {
     automatic = true;

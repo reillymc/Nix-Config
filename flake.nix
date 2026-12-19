@@ -12,6 +12,10 @@
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     secrets = {
       url = "git+ssh://git@github.com/reillymc/Nix-Secrets.git";
       flake = false;
@@ -44,33 +48,51 @@
       ...
     }@inputs:
     let
+      lib = nixpkgs.lib;
       system = "x86_64-linux";
-      # List of NixOS hosts. Each host name must match the corresponding folder in `hosts/`
-      hosts = [
-        # "example" # Example host, can be removed or replaced
-        "terra"
-        "slate"
+
+      hosts = {
+        terra = {
+          modules = [
+            microvm.nixosModules.host
+            home-manager.nixosModules.default
+            ./hosts/terra/default.nix
+          ];
+        };
+        slate = {
+          modules = [
+            home-manager.nixosModules.default
+            ./hosts/slate/default.nix
+          ];
+        };
+        bedrock = {
+          modules = [ ./hosts/bedrock/default.nix ];
+          install = [ ./hosts/bedrock/install.nix ];
+        };
+      };
+
+      defaultModules = [
+        agenix.nixosModules.default
+        impermanence.nixosModules.impermanence
       ];
-    in
-    {
-      nixosConfigurations = nixpkgs.lib.genAttrs hosts (
-        hostname:
-        nixpkgs.lib.nixosSystem {
+
+      mkHost =
+        hostname: hostModules:
+        lib.nixosSystem {
           specialArgs = {
-            inherit inputs;
-            inherit hostname;
-            inherit nixpkgs-unstable;
+            inherit inputs hostname nixpkgs-unstable;
             secrets = (import inputs.secrets).${hostname};
           };
-          modules = [
-            ./hosts/${hostname}/configuration.nix
-            home-manager.nixosModules.default
-            agenix.nixosModules.default
-            impermanence.nixosModules.impermanence
-            microvm.nixosModules.host
-          ];
-        }
-      );
+          modules = defaultModules ++ hostModules;
+        };
+
+      installConfigs = lib.mapAttrs' (
+        hostname: spec: lib.nameValuePair "${hostname}-install" (mkHost hostname spec.install)
+      ) (lib.filterAttrs (_: spec: spec ? install) hosts);
+    in
+    {
+      nixosConfigurations =
+        lib.mapAttrs (hostname: spec: mkHost hostname spec.modules) hosts // installConfigs;
 
       packages.${system} = {
         docs = docs.packages.${system}.docs;

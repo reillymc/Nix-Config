@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Deliberately public Bedrock initrd SSH host key"
+paths = [
+  '''^hosts/bedrock/initrd-ssh/ssh_host_ed25519_key$''',
+]

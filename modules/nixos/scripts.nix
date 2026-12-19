@@ -13,15 +13,10 @@ let
     value: positive: negative:
     "${toString (if value < 0 then -value else value)}${if value >= 0 then positive else negative}";
 
+  stateFile = "/run/${hostname}-theme-solar";
+
   determineTheme = ''
-    determine_theme() {
-      local requested_theme="''${1:-}"
-
-      if [[ "$requested_theme" == light || "$requested_theme" == dark ]]; then
-        echo "$requested_theme"
-        return
-      fi
-
+    determine_solar_theme() {
       ${
         if isScheduled then
           ''
@@ -43,12 +38,28 @@ let
           ''
       }
     }
+
+    determine_theme() {
+      local requested_theme="''${1:-}"
+
+      if [[ "$requested_theme" == light || "$requested_theme" == dark ]]; then
+        echo "$requested_theme"
+        return
+      fi
+
+      determine_solar_theme
+    }
+
+    record_solar_theme() {
+      printf '%s\n' "$1" > ${stateFile}
+    }
   '';
 
   switchCommand =
     if isScheduled then
       ''
         theme=$(determine_theme "''${2:-}")
+        solar_theme=$(determine_solar_theme)
 
         if [[ "$theme" == light ]]; then
           nixos-rebuild "$action" \
@@ -62,6 +73,8 @@ let
             --override-input secrets "path:$secrets_dir" \
             --no-update-lock-file
         fi
+
+        record_solar_theme "$solar_theme"
       ''
     else
       ''
@@ -202,7 +215,17 @@ let
 
       ${determineTheme}
 
-      theme=$(determine_theme "''${1:-}")
+      requested_theme="''${1:-}"
+      solar_theme=$(determine_solar_theme)
+
+      if [[ -z "$requested_theme" ]]; then
+        if [[ -r ${stateFile} && "$(<${stateFile})" == "$solar_theme" ]]; then
+          exit 0
+        fi
+        theme="$solar_theme"
+      else
+        theme=$(determine_theme "$requested_theme")
+      fi
 
       case "$theme" in
         light)
@@ -218,10 +241,12 @@ let
       esac
 
       if [[ "$(readlink -f /run/current-system)" == "$(readlink -f "$system")" ]]; then
+        record_solar_theme "$solar_theme"
         exit 0
       fi
 
       "$system/bin/switch-to-configuration" switch
+      record_solar_theme "$solar_theme"
     '';
   };
 

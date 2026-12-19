@@ -67,6 +67,8 @@ let
         "nix-gc"
         "fwupd-refresh"
         "fstrim"
+        "nix-store-verify"
+        "vulnix-scan"
         {
           slug = "disk";
           command = metrics.disk { };
@@ -199,6 +201,7 @@ in
       "/var/lib/nixos"
       "/var/lib/systemd/rfkill"
       "/var/lib/systemd/timers"
+      "/var/lib/fail2ban"
       "/var/lib/tailscale"
       "/var/log"
     ];
@@ -298,16 +301,9 @@ in
   services.openssh = {
     enable = true;
     ports = [ 22 ];
-    openFirewall = false;
     settings = {
       UseDns = true;
-      X11Forwarding = false;
-      PermitRootLogin = "no";
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
       AllowUsers = [ "reilly" ];
-      MaxAuthTries = 3;
-      PerSourcePenalties = "crash:3600s authfail:3600s max:86400s";
     };
   };
 

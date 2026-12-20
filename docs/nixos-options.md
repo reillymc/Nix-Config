@@ -358,6 +358,38 @@ true
 
 
 
+## mynixos\.ios\.enable
+
+
+
+Whether to enable iOS device support\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+false
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+*Declared by:*
+ - [modules/nixos/utilities/ios\.nix](../modules/nixos/utilities/ios.nix)
+
+
+
 ## mynixos\.kdeconnect\.enable
 
 
@@ -843,38 +875,6 @@ list of string
 
 *Declared by:*
  - [modules/nixos](../modules/nixos)
-
-
-
-## mynixos\.utilities\.iosSideloaderEnv\.enable
-
-
-
-Whether to enable usbmuxd and nix-ld for iOS sideloading (the sideloader itself is installed manually)\.
-
-
-
-*Type:*
-boolean
-
-
-
-*Default:*
-
-```nix
-false
-```
-
-
-
-*Example:*
-
-```nix
-true
-```
-
-*Declared by:*
- - [modules/nixos/utilities/ios-sideloader-env\.nix](../modules/nixos/utilities/ios-sideloader-env.nix)
 
 
 

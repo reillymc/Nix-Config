@@ -26,7 +26,7 @@ let
       enable = true;
       device.mx4.enable = true;
     };
-    utilities.iosSideloaderEnv.enable = true;
+    ios.enable = true;
     ly.enable = true;
     theme.schedule.enable = true;
     healthchecks = {

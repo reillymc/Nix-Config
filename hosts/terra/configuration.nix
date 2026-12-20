@@ -26,7 +26,7 @@ let
       device.mx4.enable = true;
     };
     via.enable = true;
-    utilities.iosSideloaderEnv.enable = true;
+    ios.enable = true;
     microvm = {
       host.externalInterface = "wlp11s0";
       vms.mist = {

@@ -38,7 +38,21 @@
   failedUnits = pkgs.writeShellScript "metric-failed-units" ''
     set -eu
 
-    failed="$(${lib.getExe' pkgs.systemd "systemctl"} --failed --no-legend --plain --no-pager 2>/dev/null | ${lib.getExe' pkgs.gawk "awk"} '{ print $1 }')"
+    systemctl=${lib.getExe' pkgs.systemd "systemctl"}
+
+    failed=""
+    while read -r unit _; do
+      [ -n "$unit" ] || continue
+
+      # Units hooked with a Healthchecks failure ping already report their own
+      # failure; ignore them here so one incident is not reported twice.
+      on_failure="$($systemctl show --property=OnFailure --value "$unit" 2>/dev/null || true)"
+      case "$on_failure" in
+        *healthchecks-*-failure.service*) continue ;;
+      esac
+
+      failed="''${failed:+$failed }$unit"
+    done < <($systemctl --failed --no-legend --plain --no-pager 2>/dev/null || true)
 
     if [ -n "$failed" ]; then
       echo "failed units: $failed"

@@ -580,7 +580,7 @@ in
 
         bindSuper("W", hl.dsp.window.close())
         bindSuper("Q", hl.dsp.exec_cmd("kitty"))
-        bindSuper("E", hl.dsp.exec_cmd("uwsm app -- nautilus"))
+        bindSuper("E", hl.dsp.exec_cmd("uwsm app -- nautilus --new-window"))
         bindSuper("T", hl.dsp.exec_cmd("uwsm app -- ghostty")) -- TODO: use terminal variable
         bindSuper("ALT + T", hl.dsp.exec_cmd("${ghosttyMist}/bin/ghostty-mist")) -- TODO: use terminal variable
 

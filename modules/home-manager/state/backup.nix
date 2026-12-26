@@ -15,12 +15,28 @@ let
   };
 
   extraExcludes = [
-    "${home}/Projects/**/node_modules"
+    "${home}/**/.Trash-*"
+    "${home}/**/.Trash"
+    "${home}/Projects/**/__pycache__"
+    "${home}/Projects/**/.cache"
+    "${home}/Projects/**/.direnv"
     "${home}/Projects/**/.expo"
+    "${home}/Projects/**/.gradle"
+    "${home}/Projects/**/.mypy_cache"
+    "${home}/Projects/**/.next"
+    "${home}/Projects/**/.nuxt"
+    "${home}/Projects/**/.parcel-cache"
+    "${home}/Projects/**/.pytest_cache"
+    "${home}/Projects/**/.ruff_cache"
     "${home}/Projects/**/.svelte-kit"
+    "${home}/Projects/**/.tox"
+    "${home}/Projects/**/.turbo"
+    "${home}/Projects/**/.venv"
+    "${home}/Projects/**/*.qcow2"
     "${home}/Projects/**/dist"
-    "${home}/Projects/**/target"
     "${home}/Projects/**/logs"
+    "${home}/Projects/**/node_modules"
+    "${home}/Projects/**/target"
   ];
 
   restoreScript = stateLib.mkRestoreScript {

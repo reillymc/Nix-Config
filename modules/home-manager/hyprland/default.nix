@@ -39,17 +39,23 @@ let
     fi
   '';
 
+  apps = {
+    terminal = "ghostty";
+    fileManager = "nautilus";
+    browser = "firefox";
+  };
+
   search = pkgs.writeShellScriptBin "search" ''
     # Requires wl-clipboard, TODO: ensure dependency is handled independently of clipse
-    firefox --new-tab https://www.google.com/search?q="$(wl-paste --primary)"
+    ${apps.browser} --new-tab https://www.google.com/search?q="$(wl-paste --primary)"
   '';
 
   clipboardManager = pkgs.writeShellScriptBin "clipboardManager" ''
-    exec ghostty --class=com.my.clipboard --confirm-close-surface=false --background=${theme.color.background0} --background-blur=false -e clipse
+    exec ${apps.terminal} --class=com.my.clipboard --confirm-close-surface=false --background=${theme.color.background0} --background-blur=false -e clipse
   '';
 
   ghosttyMist = pkgs.writeShellScriptBin "ghostty-mist" ''
-    exec uwsm app -- ghostty --theme='Adwaita Dark' -e ssh mist
+    exec uwsm app -- ${apps.terminal} --theme='Adwaita Dark' -e ssh mist
   '';
 
   heightRegular = "(monitor_h*${toString theme.size.popup.regular.height})";
@@ -580,9 +586,9 @@ in
 
         bindSuper("W", hl.dsp.window.close())
         bindSuper("Q", hl.dsp.exec_cmd("kitty"))
-        bindSuper("E", hl.dsp.exec_cmd("uwsm app -- nautilus --new-window"))
-        bindSuper("T", hl.dsp.exec_cmd("uwsm app -- ghostty")) -- TODO: use terminal variable
-        bindSuper("ALT + T", hl.dsp.exec_cmd("${ghosttyMist}/bin/ghostty-mist")) -- TODO: use terminal variable
+        bindSuper("E", hl.dsp.exec_cmd("uwsm app -- ${apps.fileManager} --new-window"))
+        bindSuper("T", hl.dsp.exec_cmd("uwsm app -- ${apps.terminal}"))
+        bindSuper("ALT + T", hl.dsp.exec_cmd("${ghosttyMist}/bin/ghostty-mist"))
 
         -- Move active window with mainMod + SHIFT + arrow keys
         bindSuper("SHIFT + left", hl.dsp.window.move({ direction = "left" }))
@@ -698,10 +704,10 @@ in
         hl.bind("SHIFT + XF86AudioPlay", hl.dsp.exec_cmd("playerctl --player playerctld next"), { locked = true })
         hl.bind("ALT + XF86AudioPlay", hl.dsp.exec_cmd("playerctl --player playerctld previous"), { locked = true })
 
-        hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("displayBrightness decrease"))
-        hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("displayBrightness increase"))
-        hl.bind("SHIFT + XF86MonBrightnessDown", hl.dsp.exec_cmd("displayBrightness min"))
-        hl.bind("SHIFT + XF86MonBrightnessUp", hl.dsp.exec_cmd("displayBrightness max"))
+        hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("displayBrightness decrease"), { locked = true, repeating = true })
+        hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("displayBrightness increase"), { locked = true, repeating = true })
+        hl.bind("SHIFT + XF86MonBrightnessDown", hl.dsp.exec_cmd("displayBrightness min"), { locked = true })
+        hl.bind("SHIFT + XF86MonBrightnessUp", hl.dsp.exec_cmd("displayBrightness max"), { locked = true })
 
         -- Note: using QMK keyboard mic key is bound to F20 (XF86AudioMicMute) on layer 2 and F21 (XF86TouchpadOn) on layer 3
         hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("toggleMicrophone"))
@@ -730,10 +736,10 @@ in
 
         bindSuper("minus", function()
           hl.config({ cursor = { zoom_factor = hl.get_config("cursor:zoom_factor") - 0.08 } })
-        end)
+        end, { repeating = true })
         bindSuper("equal", function()
           hl.config({ cursor = { zoom_factor = hl.get_config("cursor:zoom_factor") + 0.08 } })
-        end)
+        end, { repeating = true })
         bindSuper("0", function()
           hl.config({ cursor = { zoom_factor = 1.0 } })
         end)

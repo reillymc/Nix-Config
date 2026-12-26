@@ -32,6 +32,7 @@ let
       pkgs.gawk
       pkgs.jq
       pkgs.hyprland
+      pkgs.util-linux
     ]
     ++ map (c: controlPackages.${c}) controls;
 
@@ -43,6 +44,7 @@ let
 
       COOLDOWN_SECONDS=10
       STATE_FILE="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/displayBrightness.state"
+      LOCK_FILE="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/displayBrightness.lock"
 
       # ----------------------------
       # Monitor data from Nix
@@ -438,6 +440,18 @@ let
         auto | min | max | increase | decrease | toggle | get) ;;
         *) die "Unknown action: $ACTION" ;;
       esac
+
+      # Serialize brightness mutations. Drop repeats that arrive while a
+      # slow (DDC) update is still in flight instead of queueing them up.
+      if [[ "$ACTION" != "get" ]]; then
+        exec {lock_fd}>"$LOCK_FILE"
+
+        if [[ "$ACTION" == "increase" || "$ACTION" == "decrease" ]]; then
+          flock -n "$lock_fd" || exit 0
+        else
+          flock "$lock_fd"
+        fi
+      fi
 
       if [[ "$ACTION" == "auto" ]]; then
         ACTION=$(resolve_auto_action)

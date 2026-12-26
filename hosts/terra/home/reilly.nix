@@ -27,6 +27,11 @@
     gocryptfs
     imagemagick
     gpu-screen-recorder
+    shotcut
+  ];
+
+  xdg.mimeApps.defaultApplications."application/vnd.mlt+xml" = [
+    "org.shotcut.Shotcut.desktop"
   ];
 
   age = {
